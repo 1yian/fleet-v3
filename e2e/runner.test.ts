@@ -656,7 +656,7 @@ void test("a failing verifier with no open gate hands back to the mate immediate
       project: "demo",
       delivery: "no-mistakes",
     });
-    const failed = ["node", "-e", 'console.log("outcome: failed"); process.exit(1)'];
+    const failed = ["node", "-e", 'console.log("outcome: failed"); process.exit(1)', "--"];
     const config = makeConfig(root, repoDir, {
       verify: { command: failed, respondCommand: ["node", "-e", "process.exit(0)"] },
     });
@@ -667,8 +667,11 @@ void test("a failing verifier with no open gate hands back to the mate immediate
     assert.equal(thread.card.state, "held");
     assert.equal(thread.card.holder, "cleo");
     assert.ok(
-      thread.entries.some((entry) =>
-        /no-mistakes verification stopped at round 1\/4/u.test(entry.text),
+      thread.entries.some(
+        (entry) =>
+          entry.text.startsWith(
+            "no-mistakes verification stopped at round 1/4: Verification exited 1 in round 1 without an open gate.",
+          ) && entry.text.endsWith("\n\noutcome: failed"),
       ),
     );
   } finally {
