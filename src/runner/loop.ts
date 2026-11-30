@@ -97,6 +97,7 @@ function runWorkerProcess(params: {
   readonly promptPath: string;
   readonly workerEnv: Record<string, string>;
   readonly signal: AbortSignal;
+  readonly onDispatch: () => void;
 }): Promise<SpawnResult> {
   const containerMode = params.config.spawn.mode === "local" ? undefined : params.config.spawn.mode;
   const containerName =
@@ -126,6 +127,7 @@ function runWorkerProcess(params: {
       argv,
       cwd: params.workspace.worktreePath,
       tmpDir: params.workspace.tmpDir,
+      onDispatch: params.onDispatch,
       env,
       idleTimeoutMs: params.config.idleTimeoutSeconds * 1000,
       maxWallMs: params.config.maxWallSeconds * 1000,
@@ -134,6 +136,7 @@ function runWorkerProcess(params: {
     });
   }
 
+  params.onDispatch();
   return runIsolatedCommand({
     argv,
     cwd: params.workspace.worktreePath,
@@ -303,7 +306,10 @@ async function teardownWorkspace(
 ): Promise<void> {
   if (launched) {
     workspace.reservation.close();
-    const message = `Runner ${config.host} retained the checkout at ${workspace.worktreePath} and scratch at ${workspace.tmpDir}. Stop any services using them before manual cleanup.`;
+    const message = `Runner ${config.host} retained the checkout at ${workspace.worktreePath} and its scratch directory. Stop any services using them before manual cleanup.`;
+    process.stderr.write(
+      `Runner ${config.host} retained scratch for card #${cardId} at ${workspace.tmpDir}.\n`,
+    );
     try {
       await client.postEntry(cardId, {
         text: message,
@@ -428,7 +434,6 @@ async function runClaim(
       workspace,
       promptPath,
     });
-    launched = true;
     const run = await runWorkerProcess({
       config,
       pane,
@@ -438,6 +443,9 @@ async function runClaim(
       promptPath,
       workerEnv,
       signal: controller.signal,
+      onDispatch: () => {
+        launched = true;
+      },
     });
 
     const outcome = await handleRunOutcome({ client, config, claim, run, leaseLost });

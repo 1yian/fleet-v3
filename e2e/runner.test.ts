@@ -1176,6 +1176,27 @@ void test("a worker executable that cannot start hands the card back to its mate
   const { client } = server;
 
   try {
+    const bootstrapCard = await client.createCard({
+      mate: "cleo",
+      title: "Worker bootstrap is missing",
+      host: "test-host",
+      project: "demo",
+      delivery: "direct-pr",
+    });
+    const bootstrapConfig = makeConfig(root, repoDir, {
+      repos: {
+        demo: {
+          remote: repoDir,
+          delivery: "direct-pr",
+          bootstrap: join(root, "missing-bootstrap.sh"),
+        },
+      },
+    });
+    await runLoop(client, bootstrapConfig, { once: true });
+    const bootstrapThread = await client.getThread(bootstrapCard.id);
+    assert.equal(bootstrapThread.card.state, "held");
+    assert.deepEqual(listed(join(root, "projects", "demo", "tmp")), []);
+
     const card = await client.createCard({
       mate: "cleo",
       title: "Worker binary is missing",
@@ -1254,12 +1275,10 @@ void test("retains resources used by a detached service without killing unrelate
     assert.doesNotThrow(() => process.kill(unrelatedPid, 0));
     const thread = await server.client.getThread(card.id);
     assert.equal(thread.card.state, "done");
+    assert.ok(thread.entries.every((entry) => !entry.text.includes(result.tmp)));
     assert.ok(
       thread.entries.some(
-        (entry) =>
-          entry.text.includes(result.worktree) &&
-          entry.text.includes(result.tmp) &&
-          entry.text.includes("retained"),
+        (entry) => entry.text.includes(result.worktree) && entry.text.includes("retained"),
       ),
     );
   } finally {
