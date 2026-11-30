@@ -583,7 +583,9 @@ void test("caps no-mistakes verification at 4 rounds and hands back to mate with
     assert.equal(thread.card.state, "held");
     assert.equal(thread.card.holder, "cleo");
     assert.ok(
-      thread.entries.some((entry) => /stopped at round 4\/4/iu.test(entry.text)),
+      thread.entries.some((entry) =>
+        /no-mistakes verification stopped at round 4\/4/u.test(entry.text),
+      ),
       "expected 4-round handback summary in thread",
     );
   } finally {
@@ -628,7 +630,13 @@ void test("a review gate is answered with finding IDs until the run passes, and 
       ["--action", "fix", "--findings", "r1,r2", "--ignore", "r3"],
       ["--action", "approve"],
     ]);
-    assert.equal(await cardField(client, card.id, "state"), "done");
+    const thread = await client.getThread(card.id);
+    assert.equal(thread.card.state, "done");
+    assert.ok(
+      thread.entries.some(
+        (entry) => entry.text === "no-mistakes verification passed in 3 round(s).",
+      ),
+    );
   } finally {
     await server.stop();
   }
@@ -658,7 +666,11 @@ void test("a failing verifier with no open gate hands back to the mate immediate
     const thread = await client.getThread(card.id);
     assert.equal(thread.card.state, "held");
     assert.equal(thread.card.holder, "cleo");
-    assert.ok(thread.entries.some((entry) => /stopped at round 1\/4/iu.test(entry.text)));
+    assert.ok(
+      thread.entries.some((entry) =>
+        /no-mistakes verification stopped at round 1\/4/u.test(entry.text),
+      ),
+    );
   } finally {
     await server.stop();
   }
