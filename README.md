@@ -25,6 +25,12 @@ Each worker gets its own Herdr workspace in the configured session. The workspac
 
 The worktree directory and Git branch use `c-<card-id>-a<claim-epoch>`. If that name is already taken by a local branch (or a branch under the same name prefix) or by a worktree directory in the project's managed `worktrees` directory, a short suffix is added to both. Uniqueness covers local refs and local checkout paths only, including boards that share them; remote branches are not consulted. For example, the first claim of card #19, `Restore original worker names today`, opens a Herdr workspace named `restore-original-worker-names` with worktree and branch `c-19-a1`.
 
+## Worker resource ownership
+
+After a worker launch is attempted, the runner retains that attempt's checkout and scratch directory and records both paths on the card. This applies to successful, failed, interrupted, and container runs, including verification. Local processes can detach from their process group, so runner process-group cleanup cannot establish that a directory is unused. A runner crash can also leave processes and directories behind. A workspace that never reaches launch is cleaned up automatically. Git checkout hooks run during setup outside this retention boundary and must not leave services running.
+
+Workers must stop services they start before finishing or handing off. A service needed by another card requires an explicit handoff to its mate with its owner, endpoint, data paths, and shutdown procedure; do not rely on an ephemeral worker or its scratch directory for shared infrastructure. The responsible operator must stop those services, recover any needed files, and only then remove the retained checkout with `git -C <managed-repo> worktree remove --force <checkout>` and delete the scratch directory. Retained files can contain sensitive data and consume disk space. Restrict access and clean them up promptly. Fleet does not discover or kill detached services, and retaining directories is not a service supervisor.
+
 ## Herdr pane lifecycle
 
 A card has at most one worker workspace at a time. A new attempt closes the panes of every earlier attempt of the same card before it opens its own, so a retried card never leaves two. While a worker runs or verifies, the pane reports `working`. A clean finish, a handoff, a lost lease, an abort, and a superseded attempt all close the pane. Only a crash, a timeout, a failed launch, or a stopped verification keeps the pane, reporting `blocked` with the reason, when `keepPane` is `on-failure`.

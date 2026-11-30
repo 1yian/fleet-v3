@@ -52,10 +52,11 @@ export interface HerdrPaneHandle {
 }
 
 const PANE_WRAPPER_SCRIPT = `import { spawn } from "node:child_process";
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 
 const specPath = process.argv[2];
 const spec = JSON.parse(readFileSync(specPath, "utf8"));
+unlinkSync(specPath);
 
 const child = spawn(spec.argv[0], spec.argv.slice(1), {
   cwd: spec.cwd,
@@ -311,7 +312,7 @@ export async function runCommandInHerdrPane(
       pidFile,
       exitFile,
     }),
-    "utf8",
+    { encoding: "utf8", mode: 0o600 },
   );
 
   const launchCmd = `${shellQuoteSingle(process.execPath)} ${shellQuoteSingle(scriptPath)} ${shellQuoteSingle(specPath)}`;

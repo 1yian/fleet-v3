@@ -299,7 +299,23 @@ async function teardownWorkspace(
   config: RunnerConfig,
   cardId: string,
   workspace: TaskWorkspace,
+  launched: boolean,
 ): Promise<void> {
+  if (launched) {
+    workspace.reservation.close();
+    const message = `Runner ${config.host} retained the checkout at ${workspace.worktreePath} and scratch at ${workspace.tmpDir}. Stop any services using them before manual cleanup.`;
+    try {
+      await client.postEntry(cardId, {
+        text: message,
+        by: runnerActor(config.host),
+        internal: true,
+        kind: "status",
+      });
+    } catch {
+      process.stderr.write(`${message}\n`);
+    }
+    return;
+  }
   try {
     await cleanupWorkspace(workspace);
   } catch (cleanupError) {
@@ -370,6 +386,7 @@ async function runClaim(
   const herdrConfig = resolveHerdrConfig(config.spawn);
   let pane: HerdrPaneHandle | undefined;
   let preparedWorkspace: TaskWorkspace | undefined;
+  let launched = false;
   let failed = false;
   let finalPaneMessage = `Completed on ${config.host}`;
 
@@ -411,6 +428,7 @@ async function runClaim(
       workspace,
       promptPath,
     });
+    launched = true;
     const run = await runWorkerProcess({
       config,
       pane,
@@ -469,7 +487,7 @@ async function runClaim(
       }
     } finally {
       if (preparedWorkspace !== undefined) {
-        await teardownWorkspace(client, config, cardId, preparedWorkspace);
+        await teardownWorkspace(client, config, cardId, preparedWorkspace, launched);
       }
     }
   }
