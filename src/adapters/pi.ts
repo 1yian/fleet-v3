@@ -30,7 +30,6 @@ export interface FleetPiAdapterOptions {
   readonly boardUrl?: string;
   readonly mate?: string;
   readonly reconnectDelayMs?: number;
-  readonly wakes?: boolean;
 }
 
 const DEFAULT_MATE_PROMPT_PATH = fileURLToPath(new URL("../../prompts/mate.md", import.meta.url));
@@ -139,12 +138,9 @@ export function attachFleetPiAdapter(
   pi.on("session_start", async () => {
     const sessionController = new AbortController();
     controller = sessionController;
-    const cursor =
-      overrides.wakes === false
-        ? undefined
-        : await client.latestEventId(sessionController.signal).catch(() => undefined);
+    const cursor = await client.latestEventId(sessionController.signal).catch(() => undefined);
     ambientBlock = await buildAmbientBlock(client, mate, sessionController.signal);
-    if (sessionController.signal.aborted || overrides.wakes === false) return;
+    if (sessionController.signal.aborted) return;
     void watchMateWakes({
       client,
       mate,

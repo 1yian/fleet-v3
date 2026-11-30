@@ -7,7 +7,6 @@ import { afterEach, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { attachFleetPiAdapter } from "../src/adapters/pi.ts";
-import fleetPiViewport from "../src/adapters/pi-viewport.ts";
 import type { RunnerConfig } from "../src/config.ts";
 import { ensureMatesUp, listMates, stopMates } from "../src/mates.ts";
 import { createMockPi, startTestServer, waitFor } from "./support.ts";
@@ -59,7 +58,7 @@ afterEach(() => {
   }
 });
 
-void test("unified Pi mate adapter scopes ambient context and wakes on escalations, answers, and chase", async (t) => {
+void test("unified Pi mate adapter scopes ambient context and wakes on escalations, answers, and chase", async () => {
   let now = 1_700_000_000_000;
   const server = await startTestServer({
     parents: { jarvis: "captain", cleo: "jarvis", other: "jarvis" },
@@ -83,45 +82,12 @@ void test("unified Pi mate adapter scopes ambient context and wakes on escalatio
 
     const cleoMock = createMockPi();
     const jarvisMock = createMockPi();
-    const viewport = createMockPi();
     attachFleetPiAdapter(cleoMock.api, { boardUrl: url, mate: "cleo" });
     attachFleetPiAdapter(jarvisMock.api, { boardUrl: url, mate: "jarvis" });
-    const oldBoardUrl = process.env["BOARD_URL"];
-    const oldMate = process.env["FLEET_MATE"];
-    process.env["BOARD_URL"] = url;
-    process.env["FLEET_MATE"] = "cleo";
-    try {
-      fleetPiViewport(viewport.api);
-    } finally {
-      if (oldBoardUrl === undefined) delete process.env["BOARD_URL"];
-      else process.env["BOARD_URL"] = oldBoardUrl;
-      if (oldMate === undefined) delete process.env["FLEET_MATE"];
-      else process.env["FLEET_MATE"] = oldMate;
-    }
-
-    const viewportPaths: string[] = [];
-    const fetchBoard = globalThis.fetch;
-    const recordViewportFetch = t.mock.method(
-      globalThis,
-      "fetch",
-      (input: string, init?: RequestInit) => {
-        viewportPaths.push(new URL(input).pathname);
-        return fetchBoard(input, init);
-      },
-    );
-    try {
-      await viewport.emitStart();
-    } finally {
-      recordViewportFetch.mock.restore();
-    }
-    assert.ok(viewportPaths.includes("/api/charters/cleo"));
-    assert.ok(!viewportPaths.includes("/api/health"), "viewport must skip the wake cursor");
-    assert.ok(!viewportPaths.includes("/api/events"), "viewport must skip the wake stream");
-    const viewportPrompt = await viewport.emitBeforeStart("BASE");
-    assert.equal(viewportPrompt?.systemPrompt.includes("Cleo owns voice AI product work."), true);
 
     await cleoMock.emitStart();
     await jarvisMock.emitStart();
+
     const prompt1 = await cleoMock.emitBeforeStart("BASE");
     const prompt2 = await cleoMock.emitBeforeStart("BASE");
     assert.ok(prompt1 !== undefined);
@@ -167,8 +133,6 @@ void test("unified Pi mate adapter scopes ambient context and wakes on escalatio
     );
     await cleoMock.emitShutdown();
     await jarvisMock.emitShutdown();
-    await viewport.emitShutdown();
-    assert.deepEqual(viewport.delivered, []);
 
     assert.ok(jarvisMock.delivered.some((text) => text.includes("Need Jarvis decision")));
     assert.ok(jarvisMock.delivered.some((text) => text.includes("Cards needing attention")));
