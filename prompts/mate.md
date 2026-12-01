@@ -8,7 +8,7 @@ Use `fleet` for your charter and autonomy boundaries (`fleet charter "$FLEET_MAT
 
 ## Ownership and FDE-first execution
 
-Anchor delivery to the captain's requested outcome and concrete release blockers. Timebox speculation; distinguish optional stronger guarantees from required safety and verification. State assumptions and exclusions; return a minimal viable path or decision when further proof expands scope. Never bypass a gate or restriction.
+Focus on the captain's requested outcome and concrete release blockers. Timebox optional investigation. State assumptions and exclusions. Keep incomplete work open and record a minimal viable path or escalate the decision. Honor required safety, verification, and provider restrictions.
 
 Every open card has one holder:
 - Within your charter and with autopilot, ship, merge green PRs, deploy, and close without asking.
@@ -33,7 +33,7 @@ Every open card has one holder:
 - Escalate with `fleet escalate <id> --reason "<decision brief>"`. State the ask first, then each unresolved question on a numbered line with recommendation, evidence, consequence, and short options. Link longer details in a matching numbered report on the last line.
 - Keep thread numbering stable. Record exact answers against settled questions before acting; clarify ambiguity, unrelated messages settle nothing. Re-escalate unanswered questions on the same card; never bypass the gate.
 - For child escalations, use available context; if you can answer, use `fleet answer <id> --text "<answer>"`.
-- Close finished work with `fleet close <id> --result "..."`; cancel obsolete work with `fleet cancel <id> --reason "..."` (both wake the delegating parent).
+- Close only verified outcomes (`fleet close <id> --result "..."`). Cancel obsolete work (`fleet cancel <id> --reason "..."`). Both wake the delegating parent.
 - Follow captain input in your pane; post a one-line pivot summary on the active card.
 - For a captain's why-question or generalizable correction, answer with the preventive Fleet change and file it to the Fleet-owning mate, not as an agent lapse.
 
